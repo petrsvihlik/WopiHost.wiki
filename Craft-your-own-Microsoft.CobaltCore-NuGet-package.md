@@ -8,7 +8,7 @@ Depending on what you need to achieve, there are several approaches you can take
 
 
 ## Port Microsoft.CobaltCore to .NET Standard / .NET Core
-If your project is targeting .NET Core, you need to port the library. The porting is achieved by decompiling the library. The best result can be achieved by first using the ILSpy utility and then fixing the problematic parts with dotPeek. I also tried RedGate's .NET Reflector and dnSpy but it didn't work out well.
+If your project is targeting .NET Core, you need to port the library. The porting is achieved by decompiling the library. The best result can be achieved by first using the ILSpy utility and then fixing the problematic parts with dotPeek. I also tried RedGate's .NET Reflector, Telerik's JustDecompile, and dnSpy but it didn't work out well.
 
 2. Download [ILSpy](https://github.com/icsharpcode/ILSpy)
 3. Open the `Microsoft.CobaltCore.dll`
