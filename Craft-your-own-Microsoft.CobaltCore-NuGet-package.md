@@ -66,5 +66,4 @@ If your project uses the full .NET Framework (4.0+), this is the way to go.
     </files>
 </package>
 ```
- 4. Put the .nupkg to your local NuGet feed
- 5. Configure Visual Studio to use your local NuGet feed
+
