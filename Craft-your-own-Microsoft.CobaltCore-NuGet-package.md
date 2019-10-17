@@ -1,5 +1,7 @@
 There might be times where you need to reference the `Microsoft.CobaltCore` assembly. However, the library is not open-source. It's a part of the Office Online Server, Office Web Apps, and Sharepoint whose license terms don't allow its distribution. However, you can, for testing and research purposes, create your own `Microsoft.CobaltCore` NuGet package.
 
+` ⚠️ Please always make sure your OWA/OOS server and user connecting to it have valid licenses before you start using it.`
+
 Depending on what you need to achieve, there are several approaches you can take. But the first step is always to **locate Microsoft.CobaltCore.dll**
 
 1. You can find it in the GAC of the OWA server: `C:\Windows\Microsoft.NET\assembly\GAC_MSIL\Microsoft.CobaltCore\`
