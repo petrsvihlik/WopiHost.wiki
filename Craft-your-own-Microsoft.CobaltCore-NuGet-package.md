@@ -6,7 +6,7 @@
 
 | Field | Value |
 |---|---|
-| Source build | `16.0.19725.20210` (KB5002853, SharePoint Server Subscription Edition) |
+| Source build | `16.0.19725.20210` ([KB5002853](https://www.catalog.update.microsoft.com/Search.aspx?q=KB5002853), SharePoint Server Subscription Edition) |
 | Source `Microsoft.CobaltCore.dll` | `2,980,640` bytes, SHA256 `6B4ECD0879FA29D4ACEB05345E7A45F45B3E49DB40A45D83DA617CDA8848E212` |
 | Source `Microsoft.Cobalt.Base.dll` | `867,096` bytes |
 | Target frameworks | `netstandard2.0;net8.0` |
@@ -27,7 +27,7 @@ Two projects matching Microsoft's own assembly split. The single output NuGet co
 
 ## How this build is produced
 
-1. Self-extract the SharePoint Server CU (`*-fullfile-x64-glb.exe /extract:<dir>`).
+1. Download the SharePoint Server CU from the [Microsoft Update Catalog](https://www.catalog.update.microsoft.com/Search.aspx?q=KB5002853) (the current build uses KB5002853; pick the `x64` "Security Update for Microsoft SharePoint Server Subscription Edition" entry — yields a `~985 MB` self-extractor named `uber-subscription-kb5002853-fullfile-x64-glb.exe`). Self-extract with `*-fullfile-x64-glb.exe /extract:<dir>`.
 2. The relevant patch is `sts-x-none.msp` (~985 MB). MSP files are OLE compound documents containing a single CAB stream named `PATCH_CAB` — extract via the Win32 MSI API (`MsiOpenDatabaseW` + `MsiRecordReadStream`) since 7-Zip's PE handler hides the stream.
 3. From the resulting `PATCH.cab`, extract `MICROSOFT.COBALTCORE.DLL` and `MICROSOFT.COBALT.BASE.DLL`.
 4. Decompile both DLLs with [`ilspycmd`](https://github.com/icsharpcode/ILSpy/tree/master/ICSharpCode.Decompiler.Console) (`-p` for project output).
@@ -76,7 +76,7 @@ ILSpy's decompilation of optimized release IL produced output that needed manual
 
 ## How to refresh for a future SharePoint build
 
-1. Download the new SharePoint CU (`uber-subscription-kb<id>-fullfile-x64-glb.exe`).
+1. Find the latest SharePoint Server Subscription Edition CU on the [SharePoint SubE update history page](https://learn.microsoft.com/officeupdates/sharepoint-server-subscription-edition-update-history) and grab its KB number, then download the `uber-subscription-kb<id>-fullfile-x64-glb.exe` self-extractor from the [Microsoft Update Catalog](https://www.catalog.update.microsoft.com/) (search by the KB number).
 2. Run the extraction pipeline above (`/extract:` → MSP → `PATCH_CAB` → CAB → DLLs).
 3. Decompile with `ilspycmd -p`.
 4. `cp -r decompiled/core/* src/Microsoft.CobaltCore/` and same for `base`, keeping the existing `.csproj`, `Properties/AssemblyInfo.cs`, and ported-out files.
