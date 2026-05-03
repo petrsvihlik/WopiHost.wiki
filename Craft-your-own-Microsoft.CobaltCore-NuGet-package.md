@@ -2,8 +2,6 @@
 
 > ⚠️ **License notice.** Both DLLs are derived from Microsoft's proprietary Office Online Server / SharePoint binaries. The resulting NuGet **must not be redistributed publicly**. Anyone consuming the package needs a valid Microsoft license for the SharePoint / OOS / OWA installation that originally produced the binaries. Always make sure your OWA/OOS server and the user connecting to it have valid licenses before you start using it.
 
-The recommended approach below is codified in the (private) [`petrsvihlik/Microsoft.CobaltCore`](https://github.com/petrsvihlik/Microsoft.CobaltCore) repository — what follows is the public summary of that build. If you have access to the private repo, prefer cloning that and running the pipeline directly; the wiki copy is here so the procedure stays discoverable for everyone.
-
 ## Current build
 
 | Field | Value |
