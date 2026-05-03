@@ -1,71 +1,108 @@
-There might be times where you need to reference the `Microsoft.CobaltCore` assembly. However, the library is not open-source. It's a part of the Office Online Server, Office Web Apps, and Sharepoint whose license terms don't allow its distribution. However, you can, for testing and research purposes, create your own `Microsoft.CobaltCore` NuGet package.
+[WopiHost.Cobalt](https://github.com/petrsvihlik/WopiHost/tree/master/src/WopiHost.Cobalt) optionally lights up MS-FSSHTTP support so co-authoring clients (Office Online Server / Microsoft 365 for the Web) can use the more efficient cobalt protocol. To build it, your solution needs a private NuGet package called **`Microsoft.CobaltCore`** containing the proprietary `Microsoft.CobaltCore.dll` (and, for the modern build, `Microsoft.Cobalt.Base.dll`). Microsoft does not redistribute these assemblies — you have to produce the package yourself from a SharePoint / OOS / OWA installation you are licensed for.
 
-` ⚠️ Please always make sure your OWA/OOS server and user connecting to it have valid licenses before you start using it.`
+> ⚠️ **License notice.** Both DLLs are derived from Microsoft's proprietary Office Online Server / SharePoint binaries. The resulting NuGet **must not be redistributed publicly**. Anyone consuming the package needs a valid Microsoft license for the SharePoint / OOS / OWA installation that originally produced the binaries. Always make sure your OWA/OOS server and the user connecting to it have valid licenses before you start using it.
 
-Depending on what you need to achieve, there are several approaches you can take. But the first step is always to **locate Microsoft.CobaltCore.dll**
+The recommended approach below is codified in the (private) [`petrsvihlik/Microsoft.CobaltCore`](https://github.com/petrsvihlik/Microsoft.CobaltCore) repository — what follows is the public summary of that build. If you have access to the private repo, prefer cloning that and running the pipeline directly; the wiki copy is here so the procedure stays discoverable for everyone.
 
-1. You can find it in the GAC of the OWA server: `C:\Windows\Microsoft.NET\assembly\GAC_MSIL\Microsoft.CobaltCore\`
+## Current build
 
+| Field | Value |
+|---|---|
+| Source build | `16.0.19725.20210` (KB5002853, SharePoint Server Subscription Edition) |
+| Source `Microsoft.CobaltCore.dll` | `2,980,640` bytes, SHA256 `6B4ECD0879FA29D4ACEB05345E7A45F45B3E49DB40A45D83DA617CDA8848E212` |
+| Source `Microsoft.Cobalt.Base.dll` | `867,096` bytes |
+| Target frameworks | `netstandard2.0;net8.0` |
+| Output package | `Microsoft.CobaltCore.16.0.19725.20210.nupkg` (both DLLs bundled) |
 
-## Port Microsoft.CobaltCore to .NET Standard / .NET Core
-If your project is targeting .NET Core, you need to port the library. The porting is achieved by decompiling the library. The best result can be achieved by first using the ILSpy utility and then fixing the problematic parts with dotPeek. I also tried RedGate's .NET Reflector, Telerik's JustDecompile, and dnSpy but it didn't work out well.
+## Layout
 
-2. Download [ILSpy](https://github.com/icsharpcode/ILSpy)
-3. Open the `Microsoft.CobaltCore.dll`
-4. Right-click the assembly and hit "Save code"
-5. Open and **build** the generated solution in Visual Studio
-6. Fix the errors by decompiling the failing members using [dotPeek](https://www.jetbrains.com/decompiler/)
-7. Fix the errors caused by `[Assembly*]` attributes by [moving them to .csproj](https://docs.microsoft.com/en-us/dotnet/core/tools/csproj#nuget-metadata-properties)
-8. Add references to `System.Reflection.Emit.*` packages. This is the resulting Microsoft.CobaltCore.csproj file:
 ```
-<Project Sdk="Microsoft.NET.Sdk">
-
-  <PropertyGroup>
-    <TargetFramework>netstandard2.0</TargetFramework>
-  </PropertyGroup>
-
-  <PropertyGroup>
-    <Company>Microsoft Corporation</Company>
-    <Product>Microsoft Office 2013</Product>
-    <FileVersion>15.0.4557.1000</FileVersion>
-    <Title>Microsoft Office 2013 component</Title>
-    <AssemblyTitle>Microsoft Office 2013 component</AssemblyTitle>
-    <AssemblyVersion>15.0.0.0</AssemblyVersion>
-    <Version>15.0.0.0</Version>
-    <Description>Microsoft Office 2013 component</Description>
-    <Copyright>© 2012 Microsoft Corporation.  All rights reserved.</Copyright>
-  </PropertyGroup>
-
-  <ItemGroup>
-    <PackageReference Include="System.Reflection.Emit.ILGeneration" Version="4.6.0" />
-    <PackageReference Include="System.Reflection.Emit.Lightweight" Version="4.6.0" />
-  </ItemGroup>
-
-</Project>
-```
-9. Once all errors are fixed, you can create a NuGet package by calling `dotnet pack` or in Visual Studio by right-clicking the project and hitting "Pack".
-
-
-## Pack the Microsoft.CobaltCore.dll targeting .NET Framework v4.0.30319 in a NuGet package
-If your project uses the full .NET Framework (4.0+), this is the way to go.
-
- 2. Install [NuGet Package Explorer](https://npe.codeplex.com/)
- 3. Use the following `Microsoft.CobaltCore.15.0.4557.1000.nuspec` file to create a new package
-```
-<?xml version="1.0" encoding="utf-8"?>
-<package xmlns="http://schemas.microsoft.com/packaging/2011/08/nuspec.xsd">
-    <metadata>
-        <id>Microsoft.CobaltCore</id>
-        <version>15.0.4557.1000</version>
-        <title>Microsoft.CobaltCore</title>
-        <authors>Microsoft</authors>
-        <requireLicenseAcceptance>false</requireLicenseAcceptance>
-        <description>Implementation of MS-FSSHTTP. Required for a full implementation of MS-WOPI.</description>
-        <copyright>Copyright © Microsoft Corporation</copyright>
-    </metadata>
-    <files>
-        <file src="lib\net46\Microsoft.CobaltCore.dll" target="lib\net46\Microsoft.CobaltCore.dll" />
-    </files>
-</package>
+src/
+├── Microsoft.CobaltCore.sln
+├── Microsoft.Cobalt.Base/         # base library (Cobalt.Base, serialization, etc.)
+│   └── Microsoft.Cobalt.Base.csproj
+└── Microsoft.CobaltCore/          # main library (Cobalt.Server, BlobStorage, etc.)
+    └── Microsoft.CobaltCore.csproj
 ```
 
+Two projects matching Microsoft's own assembly split. The single output NuGet contains both DLLs under `lib/<tfm>/`.
+
+## How this build is produced
+
+1. Self-extract the SharePoint Server CU (`*-fullfile-x64-glb.exe /extract:<dir>`).
+2. The relevant patch is `sts-x-none.msp` (~985 MB). MSP files are OLE compound documents containing a single CAB stream named `PATCH_CAB` — extract via the Win32 MSI API (`MsiOpenDatabaseW` + `MsiRecordReadStream`) since 7-Zip's PE handler hides the stream.
+3. From the resulting `PATCH.cab`, extract `MICROSOFT.COBALTCORE.DLL` and `MICROSOFT.COBALT.BASE.DLL`.
+4. Decompile both DLLs with [`ilspycmd`](https://github.com/icsharpcode/ILSpy/tree/master/ICSharpCode.Decompiler.Console) (`-p` for project output).
+5. Apply the porting fixes documented below.
+6. `dotnet pack` produces a single `Microsoft.CobaltCore` NuGet containing both DLLs.
+
+## Porting changes from the original .NET Framework v4.8 binaries
+
+Microsoft's binaries target `.NETFramework v4.8` and reference `System.Web` and `System.ServiceModel`, neither of which is available on .NET Core / .NET 5+. All changes below are mechanical replacements that preserve semantics for a non-classic-ASP.NET, non-WCF host.
+
+### `Microsoft.CobaltCore`
+
+- `Cobalt.Server/ProtocolRequestBatchExecutor.GetResponseStreamLength` — original used reflection on `System.Web.HttpWriter._writer.GetBufferedLength`. In a non-classic-ASP.NET host the stream is never an `HttpWriter`, so the original returned `0`. Stubbed to `return 0uL;` and `using System.Web;` removed.
+
+### `Microsoft.Cobalt.Base`
+
+- `ReusableBuffer` — `System.ServiceModel.Channels.BufferManager` replaced with `System.Buffers.ArrayPool<byte>.Shared` (same pooled-buffer API surface).
+- `HostServices.GetCopyBuffer` / `GetByteBuffer` / `ReturnCopyBuffer` — same `BufferManager` → `ArrayPool<byte>` swap.
+- `Error` exception-type → `ErrorValue` lookup table — rows for types that don't exist in `netstandard2.0` were removed (effect: those exceptions get a generic `ErrorValue` instead of a specific clr-exception code if a peer emits them):
+  - `System.ServiceModel.*` (all WCF exception types)
+  - `System.Configuration.ConfigurationException`
+  - `System.IO.PipeException` (WCF NetNamedPipe)
+  - `System.Runtime.Remoting.{RemotingException, RemotingTimeoutException, ServerException}`
+  - `System.Security.HostProtectionException`
+  - `System.Security.Policy.{PolicyException, XmlSyntaxException}`
+  - `System.Security.AccessControl.PrivilegeNotHeldException`
+  - `System.Security.Principal.IdentityNotMappedException`
+  - `System.UriTemplateMatchException`
+- `EnumerableExtensions.SequenceEqual<T>(this IEnumerable<T>, params T[])` — removed entirely. Conflicts with `MemoryExtensions.SequenceEqual<T>(ReadOnlySpan<T>, ReadOnlySpan<T>)` for array call sites (arrays implicitly convert to both types).
+- `DictionaryExtensions.AsReadOnly<TKey, TValue>(this IDictionary<TKey, TValue>)` — gated `#if !NET8_0_OR_GREATER`. .NET 8 added `CollectionExtensions.AsReadOnly` with the same signature.
+- `DebugAssertUtils.TurnAssertsToExceptions` — `Debug.Listeners` → `Trace.Listeners` (the former was removed in `netstandard2.0`).
+- `[InternalsVisibleTo("Microsoft.CobaltCore, PublicKey=…")]` — stripped the `PublicKey=` because this rebuild is unsigned. The IVT is now simple-name-only and matches our unsigned `Microsoft.CobaltCore`.
+
+### Decompiler-artifact fixes
+
+ILSpy's decompilation of optimized release IL produced output that needed manual cleanup:
+
+- 85 files had orphan `Builder<T>` / `Builder<T,U>` / `Enumerator<T>` / `Enumerator<T,U>` references where the decompiler dropped the containing `ImmutableList<>` / `ImmutableDictionary<>` / `ImmutableArray<>` / `ImmutableHashSet<>` prefix. Fixed by a balanced-bracket-aware rewriter and per-call-site type inference (most became `var`).
+- ~16 `TryGetValue(key, ref value)` calls converted to `out value` (the IL is byref but the C# binding is `out` — ILSpy didn't recognize the pattern for some struct-typed targets).
+- `Values<T,…>.Numeric` static constructor — original built Expression trees from shared `ParameterExpression` locals; decompiler emitted invalid references to `val`/`val2` from a higher scope. Reconstructed.
+- `EnumValues<TEnum>` static constructor — spurious `(ImmutableDictionary<string, string>.Builder)(object)` casts removed; the generic `TEnum` form is what's needed.
+- `StreamBuffer.ArrayBufferSegment` and other constructors — invalid `base._002Ector(...)` (the IL name for `.ctor`) calls converted to `: base(...)` initializers.
+- `SerializedDelayLoadedList<TElement, TId>.ElementAccessor._listChangeCount` field initializer — `_list._changeCount` (illegal: instance state through `this` in field initializer) → `list._changeCount` (the primary constructor parameter).
+- `DataElementGraph.GenerationUniqueIdArray` constructor — same `base._002Ector(...)` pattern, reconstructed as base-ctor initializer.
+- `HostBlobStoreUpdateState.Builder` / `BxStoreOnBlobStore.{BlobCache.Builder, Builder}` — fields were typed `ImmutableList<X>.Builder` (chosen by the bulk orphan-fixer based on type-arg count) but actual usage required `ImmutableHashSet<X>.Builder`. Per-field corrections.
+
+## How to refresh for a future SharePoint build
+
+1. Download the new SharePoint CU (`uber-subscription-kb<id>-fullfile-x64-glb.exe`).
+2. Run the extraction pipeline above (`/extract:` → MSP → `PATCH_CAB` → CAB → DLLs).
+3. Decompile with `ilspycmd -p`.
+4. `cp -r decompiled/core/* src/Microsoft.CobaltCore/` and same for `base`, keeping the existing `.csproj`, `Properties/AssemblyInfo.cs`, and ported-out files.
+5. Re-apply the patches above (most will already be correct in the new decompilation; check the build).
+6. Bump `<FileVersion>` and `<PackageVersion>` in the csproj.
+7. `dotnet pack`, push to your private feed.
+
+## Building / packing
+
+```bash
+dotnet build src/Microsoft.CobaltCore.sln -c Release
+dotnet pack src/Microsoft.CobaltCore/Microsoft.CobaltCore.csproj -c Release -o ./nupkg
+```
+
+## Pushing to a private NuGet feed
+
+```bash
+dotnet nuget push ./nupkg/Microsoft.CobaltCore.16.0.19725.20210.nupkg \
+  --source <your-private-feed-url> \
+  --api-key <your-key>
+```
+
+WopiHost's CI consumes this from GitHub Packages via the `COBALT_PACKAGES_TOKEN` secret — see `.github/workflows/integrate.yml` for the auth flow if you're wiring up your own feed.
+
+## Older approach (legacy, .NET Framework / .NET Standard 2.0 only)
+
+Earlier WopiHost builds (Office 2013-era, `15.0.4557.1000`) used a much simpler decompile-and-pack flow against a single `Microsoft.CobaltCore.dll` (no `Microsoft.Cobalt.Base.dll`). That approach is preserved in the [wiki history](https://github.com/petrsvihlik/WopiHost/wiki/Craft-your-own-Microsoft.CobaltCore-NuGet-package/_history) for reference but is no longer recommended — the SubE binaries above ship more cobalt fixes and target both `netstandard2.0` and `net8.0`.
