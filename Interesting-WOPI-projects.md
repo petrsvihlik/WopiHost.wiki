@@ -1,0 +1,6 @@
+- https://github.com/SenseNet/sensenet
+- https://github.com/apulliam/WOPIFramework
+- https://github.com/jacob-l/WopiHost
+- https://github.com/thebitllc/WopiBasicEditor
+- https://github.com/OfficeDev/PnP-WOPI
+- https://github.com/marx-yu/WopiHost
