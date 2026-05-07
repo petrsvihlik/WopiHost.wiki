@@ -1,23 +1,18 @@
 # End-to-end editing with Collabora Online
 
-Office Online Server / M365 for the Web cannot legally be redistributed in a Docker image, so the AppHost ships [Collabora Online Development Edition](https://www.collaboraonline.com/code/) (the free, redistributable WOPI client from Collabora Productivity) as the optional in-the-loop client for end-to-end editing.
+Office Online Server / M365 for the Web cannot legally be redistributed in a Docker image, so the AppHost ships [Collabora Online Development Edition](https://www.collaboraonline.com/code/) (the free, redistributable WOPI client from Collabora Productivity) as the in-the-loop client for end-to-end editing.
 
 > CODE is **not** a substitute for OOS / M365 for the Web — discovery output and supported features differ — but it exercises the host across a real WOPI client without requiring a Microsoft Volume Licensing agreement or Windows containers.
 
-## Enable it
+## On by default
 
-```jsonc
-// infra/WopiHost.AppHost/appsettings.Development.json
-{
-  "AppHost": { "UseCollabora": true }
-}
-```
+`infra/WopiHost.AppHost/appsettings.Development.json` ships with `"AppHost": { "UseCollabora": true }`, so `dotnet run --project infra/WopiHost.AppHost` brings up a `collabora` container alongside the other resources. The first run pulls the `collabora/code` image (~1 GB) and takes a minute or two.
 
-Then `dotnet run --project infra/WopiHost.AppHost`. The Aspire dashboard will show a `collabora` container resource. The first run pulls the `collabora/code` image (~1 GB) and takes a minute or two.
+To turn it off — e.g. you don't have Docker Desktop, or you want a slimmer dev loop — set `"AppHost": { "UseCollabora": false }` in the same file.
 
 ## Open a document
 
-Browse to <http://localhost:6000>, pick a file from `sample/wopi-docs`, and the iframe will load Collabora at `http://localhost:9980/...`. Plain HTTP, signed WOPI proof keys, host-issued JWT access tokens — the whole flow.
+Browse to the `wopihost-web` URL shown in the Aspire dashboard, pick a file from `sample/wopi-docs`, and the iframe will load Collabora at `http://localhost:9980/...`. Plain HTTP, signed WOPI proof keys, host-issued JWT access tokens — the whole flow. (Collabora's port is fixed at 9980; the frontend's is allocated dynamically by Aspire.)
 
 ## How the wiring works
 

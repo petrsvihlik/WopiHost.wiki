@@ -20,15 +20,15 @@ Storage providers add their own sub-section — for example `Wopi:StorageProvide
 
 ## Aspire AppHost (`infra/WopiHost.AppHost`)
 
-The AppHost reads a few `AppHost:*` flags so the default first-run flow stays minimal. Set them in `infra/WopiHost.AppHost/appsettings.Development.json` (or via environment variables / user secrets):
+The AppHost reads a few `AppHost:*` flags from `infra/WopiHost.AppHost/appsettings.Development.json` (or environment variables / user secrets). Most are off by default:
 
-| Flag | Adds | Notes |
-|---|---|---|
-| `AppHost:UseAzureStorage` | Azurite emulator + `BlobStorage` connection string forwarded to the WOPI host | Pair with `Wopi:StorageProviderAssemblyName=WopiHost.AzureStorageProvider` in `sample/WopiHost`. |
-| `AppHost:UseCollabora` | Collabora Online Development Edition (CODE) container as a real WOPI client | See [Collabora Online](Collabora-Online). |
-| `AppHost:IncludeOidcSample` | `WopiHost.Web.Oidc` frontend | Requires IdP configuration — see [`sample/WopiHost.Web.Oidc/README.md`](https://github.com/petrsvihlik/WopiHost/blob/master/sample/WopiHost.Web.Oidc/README.md). |
+| Flag | Default | Adds | Notes |
+|---|---|---|---|
+| `AppHost:UseCollabora` | **`true`** | Collabora Online Development Edition (CODE) container as a real WOPI client | On by default for end-to-end editing. Requires Docker Desktop; first run pulls ~1 GB. Turn off if you don't want the dependency. See [Collabora Online](Collabora-Online). |
+| `AppHost:UseAzureStorage` | `false` | Azurite emulator + `BlobStorage` connection string forwarded to the WOPI host | Pair with `Wopi:StorageProviderAssemblyName=WopiHost.AzureStorageProvider` in `sample/WopiHost`. |
+| `AppHost:IncludeOidcSample` | `false` | `WopiHost.Web.Oidc` frontend | Requires IdP configuration — see [`sample/WopiHost.Web.Oidc/README.md`](https://github.com/petrsvihlik/WopiHost/blob/master/sample/WopiHost.Web.Oidc/README.md). |
 
-> ⚠️ Never commit `appsettings.Development.json` with these flags enabled — they impose external dependencies (Docker images, an IdP) on every contributor.
+Aspire allocates ports dynamically for `wopihost-web`, `wopihost-validator`, and (when enabled) `wopihost-web-oidc`, so their URLs change between runs — read them from the dashboard. `wopihost` is pinned to `:5000` and `collabora` to `:9980` because container/host wiring assumes those ports.
 
 ## Frontend (`sample/WopiHost.Web`, `sample/WopiHost.Web.Oidc`)
 
