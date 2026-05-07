@@ -1,0 +1,44 @@
+# Configuration
+
+WopiHost reads its configuration through the standard ASP.NET Core configuration system — `appsettings.json`, environment variables, user secrets, and so on. This page documents the knobs.
+
+## Wopi backend (`sample/WopiHost`)
+
+The backend host configuration lives under the `Wopi:` section. The full reference is in [`sample/README.md`](https://github.com/petrsvihlik/WopiHost/blob/master/sample/README.md); the most-used keys are:
+
+| Key | Purpose |
+|---|---|
+| `Wopi:ClientUrl` | Base URI of the WOPI client (Office Online Server / M365 for the Web / Collabora). Used to fetch discovery XML. |
+| `Wopi:HostUrl` | The public URL the WOPI client uses to call back into your host. Must be reachable from the WOPI client. |
+| `Wopi:StorageProviderAssemblyName` | Assembly name of the storage provider — e.g. `WopiHost.FileSystemProvider`, `WopiHost.AzureStorageProvider`, or your own. |
+| `Wopi:LockProviderAssemblyName` | Assembly name of the lock provider — e.g. `WopiHost.MemoryLockProvider`, `WopiHost.AzureLockProvider`, or your own. |
+| `Wopi:Discovery:NetZone` | Which `<net-zone>` block to read from the discovery XML. Defaults to `ExternalHttps`. Forced to `ExternalHttp` for Collabora (see [Collabora Online](Collabora-Online)). |
+| `Wopi:Security:SigningKey` | Base64 signing key for the JWT access tokens the host mints. Pin this in production so tokens survive restarts. |
+| `Wopi:Security:DisableProofValidation` | Dev-only switch that swaps `IWopiProofValidator` for a no-op. Throws on startup outside the `Development` environment. Used by Collabora since CODE doesn't sign callbacks. |
+
+Storage providers add their own sub-section — for example `Wopi:StorageProvider:RootPath` for `WopiHost.FileSystemProvider`. See each provider's README for details.
+
+## Aspire AppHost (`infra/WopiHost.AppHost`)
+
+The AppHost reads a few `AppHost:*` flags so the default first-run flow stays minimal. Set them in `infra/WopiHost.AppHost/appsettings.Development.json` (or via environment variables / user secrets):
+
+| Flag | Adds | Notes |
+|---|---|---|
+| `AppHost:UseAzureStorage` | Azurite emulator + `BlobStorage` connection string forwarded to the WOPI host | Pair with `Wopi:StorageProviderAssemblyName=WopiHost.AzureStorageProvider` in `sample/WopiHost`. |
+| `AppHost:UseCollabora` | Collabora Online Development Edition (CODE) container as a real WOPI client | See [Collabora Online](Collabora-Online). |
+| `AppHost:IncludeOidcSample` | `WopiHost.Web.Oidc` frontend | Requires IdP configuration — see [`sample/WopiHost.Web.Oidc/README.md`](https://github.com/petrsvihlik/WopiHost/blob/master/sample/WopiHost.Web.Oidc/README.md). |
+
+> ⚠️ Never commit `appsettings.Development.json` with these flags enabled — they impose external dependencies (Docker images, an IdP) on every contributor.
+
+## Frontend (`sample/WopiHost.Web`, `sample/WopiHost.Web.Oidc`)
+
+The frontends mint host-issued access tokens (`wopi:fperms`, `wopi:cperms` claims) and embed the WOPI client in an iframe. Most settings live in their respective `appsettings.json`. A few cross-cutting invariants that aren't enforced by the type system:
+
+- **Token `wopi:fperms` MUST be scoped by the requested action.** A "view" link must not mint a token containing `UserCanWrite`. OOS / M365 ship distinct view (`wv/wopiviewerframe.aspx`) and edit (`we/wopieditorframe.aspx`) URLs, so the URL alone enforces the mode there. Collabora ships a single `cool.html?` URL for both and derives view-vs-edit from `CheckFileInfo` permission flags, so an over-permissive token silently opens the file in edit mode regardless of which link the user clicked. The pattern: strip `UserCanWrite | UserCanRename` when `actionEnum != WopiActionEnum.Edit`, keep `UserCanAttend` / `UserCanPresent` (interaction-only flags).
+- **Permission resolution lives in two places by design.** The frontend bakes per-resource permissions into the access token at mint time; the backend's `IWopiPermissionProvider` reads them back at `CheckFileInfo` time. Production hosts replace the default mapper with an ACL-store lookup keyed off the user's `sub` and the resource id; see `OidcRolePermissionMapper` for the seam.
+
+## See also
+
+- [Hosting](Hosting) — IIS, HTTPS, Docker, command line.
+- [Architecture](Architecture) — how Core picks up the providers configured here.
+- [Extending WopiHost](Extending-WopiHost) — implementing custom providers / permission models.
