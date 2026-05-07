@@ -4,3 +4,4 @@
 - https://github.com/thebitllc/WopiBasicEditor
 - https://github.com/OfficeDev/PnP-WOPI
 - https://github.com/marx-yu/WopiHost
+- https://github.com/cs3org/wopiserver
