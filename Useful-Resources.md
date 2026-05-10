@@ -23,8 +23,7 @@ External documentation, reference projects, and background reading worth bookmar
 
 ## Building a WOPI client
 
-- [SharePoint 2013: Building your own WOPI Client, part 1](https://www.wictorwilen.se/blog/sharepoint-2013-building-your-own-wopi-client-part-1/)
-- [SharePoint 2013: Building your own WOPI Client, part 2](https://www.wictorwilen.se/blog/sharepoint-2013-building-your-own-wopi-client-part-2/)
+- [SharePoint 2013: Building your own WOPI Client, part 1-4](https://www.wictorwilen.se/series/building-your-own-wopi-client/)
 
 ## Office Online Server / OWA operations
 
