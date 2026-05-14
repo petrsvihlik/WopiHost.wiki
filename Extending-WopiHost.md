@@ -11,8 +11,9 @@ WopiHost is designed with extensibility in mind. Each NuGet package provides spe
 
 ### Locking
 - **[WopiHost.MemoryLockProvider](https://github.com/petrsvihlik/WopiHost/blob/master/src/WopiHost.MemoryLockProvider/README.md)** — in-memory lock store for single-instance deployments.
-- **[WopiHost.AzureLockProvider](https://github.com/petrsvihlik/WopiHost/blob/master/src/WopiHost.AzureLockProvider/README.md)** — distributed lock store using Azure Blob leases (multi-instance safe).
-- **`IWopiLockProvider`** in `WopiHost.Abstractions` — implement your own (Redis, etcd, database, …).
+- **[WopiHost.AzureLockProvider](https://github.com/petrsvihlik/WopiHost/blob/master/src/WopiHost.AzureLockProvider/README.md)** — distributed lock store using Azure Blob leases (strongest cross-instance exclusion).
+- **[WopiHost.RedisLockProvider](https://github.com/petrsvihlik/WopiHost/blob/master/src/WopiHost.RedisLockProvider/README.md)** — best-effort single-Redis lock store with Lua-scripted compare-and-swap. Fits hosts that already run Redis for session/cache state.
+- **`IWopiLockProvider`** in `WopiHost.Abstractions` — implement your own (etcd, database, …).
 
 ### Core
 - **[WopiHost.Core](https://github.com/petrsvihlik/WopiHost/blob/master/src/WopiHost.Core/README.md)** — controllers, middleware, and security handlers.
@@ -21,17 +22,18 @@ WopiHost is designed with extensibility in mind. Each NuGet package provides spe
 
 ## Minimal host
 
-A minimal host that serves WOPI from the file system + an in-memory lock store:
+A minimal host that serves WOPI from the file system + an in-memory lock store. Reference the provider packages you want and call their typed registration extensions — no reflection, no assembly-name strings:
 
 ```csharp
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddWopi(o =>
 {
-    o.ClientUrl                   = new Uri(builder.Configuration["Wopi:ClientUrl"]!);
-    o.StorageProviderAssemblyName = "WopiHost.FileSystemProvider";
-    o.LockProviderAssemblyName    = "WopiHost.MemoryLockProvider";
+    o.ClientUrl = new Uri(builder.Configuration["Wopi:ClientUrl"]!);
 });
+
+builder.Services.AddFileSystemStorageProvider(builder.Configuration);
+builder.Services.AddMemoryLockProvider();
 
 // Pin the access-token signing key in production.
 builder.Services.ConfigureWopiSecurity(o =>
@@ -46,31 +48,60 @@ app.MapControllers();
 app.Run();
 ```
 
-For a complete runnable host, see [`sample/WopiHost`](https://github.com/petrsvihlik/WopiHost/blob/master/sample/WopiHost/Program.cs); for OIDC sign-in, [`sample/WopiHost.Web.Oidc`](https://github.com/petrsvihlik/WopiHost/blob/master/sample/WopiHost.Web.Oidc/README.md).
+The bundled extensions:
+
+| Provider package | Extension |
+|---|---|
+| `WopiHost.FileSystemProvider` | `services.AddFileSystemStorageProvider(IConfiguration)` |
+| `WopiHost.AzureStorageProvider` | `services.AddAzureStorageProvider(IConfiguration)` |
+| `WopiHost.MemoryLockProvider` | `services.AddMemoryLockProvider()` |
+| `WopiHost.AzureLockProvider` | `services.AddAzureLockProvider(IConfiguration)` |
+| `WopiHost.RedisLockProvider` | `services.AddRedisLockProvider(IConfiguration)` |
+
+For a complete runnable host, see [`sample/WopiHost`](https://github.com/petrsvihlik/WopiHost/blob/master/sample/WopiHost/Program.cs); for OIDC sign-in, [`sample/WopiHost.Web.Oidc`](https://github.com/petrsvihlik/WopiHost/blob/master/sample/WopiHost.Web.Oidc/README.md). The sample retains a small `Sample:StorageProvider` / `Sample:LockProvider` discriminator (see [Configuration](Configuration#sample-local-discriminators-samplewopihost-only)) so the Aspire AppHost can flip providers at runtime — real hosts don't need that.
 
 ## Custom storage provider
 
-Implement `IWopiStorageProvider` (and optionally `IWopiWritableStorageProvider`) to put any backend behind WOPI:
+Implement `IWopiStorageProvider` (read) and optionally `IWopiWritableStorageProvider` (mutate) to put any backend behind WOPI. The two interfaces are split — read-only stores can implement just the first; the writable surface adds `CreateWopiChildFile` / `CreateWopiChildContainer`, `DeleteWopiFile` / `DeleteWopiContainer`, `RenameWopiFile` / `RenameWopiContainer`, and name-validation helpers:
 
 ```csharp
-public class AzureBlobStorageProvider : IWopiStorageProvider, IWopiWritableStorageProvider
+public class MyStorageProvider : IWopiStorageProvider, IWopiWritableStorageProvider
 {
     // See the WopiHost.Abstractions README for the full interface and a worked example.
 }
+
+public static class MyStorageProviderServiceCollectionExtensions
+{
+    public static IServiceCollection AddMyStorageProvider(this IServiceCollection services, IConfiguration cfg)
+    {
+        // Bind options, register dependencies, then register the provider as both
+        // IWopiStorageProvider and IWopiWritableStorageProvider.
+        services.AddSingleton<MyStorageProvider>();
+        services.AddSingleton<IWopiStorageProvider>(sp => sp.GetRequiredService<MyStorageProvider>());
+        services.AddSingleton<IWopiWritableStorageProvider>(sp => sp.GetRequiredService<MyStorageProvider>());
+        return services;
+    }
+}
 ```
 
-See the [`WopiHost.Abstractions`](https://github.com/petrsvihlik/WopiHost/blob/master/src/WopiHost.Abstractions/README.md) README for the complete shape and the [`WopiHost.FileSystemProvider`](https://github.com/petrsvihlik/WopiHost/blob/master/src/WopiHost.FileSystemProvider/README.md) source for a working reference.
+Then consumers reference your package and call `services.AddMyStorageProvider(builder.Configuration)`. No reflection, no string discriminator. See the [`WopiHost.Abstractions`](https://github.com/petrsvihlik/WopiHost/blob/master/src/WopiHost.Abstractions/README.md) README for the complete shape and the [`WopiHost.FileSystemProvider`](https://github.com/petrsvihlik/WopiHost/blob/master/src/WopiHost.FileSystemProvider/README.md) source for a working reference.
 
 ## Custom lock provider
 
 ```csharp
-public class RedisLockProvider : IWopiLockProvider
+public class MyLockProvider : IWopiLockProvider
 {
-    // See WopiHost.Abstractions README for the interface.
+    public Task<WopiLockInfo?> GetLockAsync(string fileId, CancellationToken ct = default) { /* ... */ }
+    public Task<WopiLockInfo?> AddLockAsync(string fileId, string lockId, CancellationToken ct = default) { /* ... */ }
+    public Task<bool>          RefreshLockAsync(string fileId, string expectedExistingLockId, CancellationToken ct = default) { /* ... */ }
+    public Task<bool>          RemoveLockAsync(string fileId, CancellationToken ct = default) { /* ... */ }
+    public Task<bool>          TryUnlockAndRelockAsync(string fileId, string newLockId, string expectedExistingLockId, CancellationToken ct = default) { /* ... */ }
 }
 ```
 
-The trade-off table between the in-memory and distributed lock providers is documented in [`WopiHost.Abstractions`](https://github.com/petrsvihlik/WopiHost/blob/master/src/WopiHost.Abstractions/README.md#lock-comparison).
+Expose `services.AddMyLockProvider(...)` the same way and ship a conformance test that derives from `LockProviderConformanceTests` in [`WopiHost.Abstractions.Testing`](https://github.com/petrsvihlik/WopiHost/blob/master/src/WopiHost.Abstractions.Testing/README.md) — the shared suite that `MemoryLockProvider`, `WopiAzureLockProvider`, and `WopiRedisLockProvider` all run through, so your provider is bound to the same contract.
+
+The trade-off table between the bundled lock providers is documented in [`WopiHost.Abstractions`](https://github.com/petrsvihlik/WopiHost/blob/master/src/WopiHost.Abstractions/README.md#lock-comparison).
 
 ## Authentication & authorization
 
@@ -90,7 +121,7 @@ public class MyAclPermissionProvider : IWopiPermissionProvider
         ClaimsPrincipal user, IWopiFile file, CancellationToken ct = default) { ... }
 
     public Task<WopiContainerPermissions> GetContainerPermissionsAsync(
-        ClaimsPrincipal user, IWopiFolder container, CancellationToken ct = default) { ... }
+        ClaimsPrincipal user, IWopiContainer container, CancellationToken ct = default) { ... }
 }
 
 services.AddWopi();

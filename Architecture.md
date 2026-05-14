@@ -27,6 +27,7 @@ graph TB
         AzS["AzureStorageProvider"]
         Mem["MemoryLockProvider"]
         AzL["AzureLockProvider"]
+        Red["RedisLockProvider"]
         Cob["Cobalt <sub>(opt-in MS-FSSHTTP)</sub>"]
         Cust["⋯ your own"]
     end
@@ -44,10 +45,11 @@ graph TB
 
     %% Composition
     Host --> Core
-    Host -. loaded at startup<br/>by assembly name .-> FS
+    Host -. typed DI extension<br/>(referenced + selected) .-> FS
     Host -.-> AzS
     Host -.-> Mem
     Host -.-> AzL
+    Host -.-> Red
     Host -.-> Cob
 
     %% Frontend uses Url + Discovery to build the action URL
@@ -78,23 +80,23 @@ graph TB
     class WC client
     class Host host
     class Core server
-    class FS,AzS,Mem,AzL,Cob,Cust provider
+    class FS,AzS,Mem,AzL,Red,Cob,Cust provider
     class Abs,Disc,Url lib
 ```
 
 > **Reading the diagram**
 > - **Thick arrows (`==>`)** are the runtime request flow, numbered ①–③.
 > - **Thin solid arrows (`-->`)** are build-time package references.
-> - **Dashed arrows (`-.->`)** mark providers that the host loads dynamically at startup by assembly name (`StorageProviderAssemblyName`, `LockProviderAssemblyName`) — Core itself does not reference them.
+> - **Dashed arrows (`-.->`)** mark providers the host pulls in by referencing the package and calling its typed `services.Add{Provider}{StorageOrLock}Provider(...)` extension at composition time — Core itself does not reference them.
 
 ## How it works
 
 1. **Frontend** (`sample/WopiHost.Web`, `sample/WopiHost.Web.Oidc`) — your web app. It authenticates the user, mints a host-issued WOPI access token (with per-resource permissions baked in via `IWopiPermissionProvider`), uses **`WopiHost.Url`** + **`WopiHost.Discovery`** to build the WOPI client's action URL, and embeds it in an iframe.
 2. **WOPI client** (Office Online Server, Microsoft 365 for the Web, or Collabora Online) — the third-party renderer that displays / edits the document. It loads the iframe URL, then calls back to your host with `/wopi/*` requests signed by the WOPI proof key.
-3. **Backend host** (`sample/WopiHost`) — composes **`WopiHost.Core`** with one storage provider and one lock provider chosen by configuration. Core handles all the WOPI REST endpoints, JWT validation, proof-key validation, the bootstrapper, and dispatch to your providers.
-4. **Pluggable providers** — implement `IWopiStorageProvider` (+ optionally `IWopiWritableStorageProvider`) and/or `IWopiLockProvider`, then point the host at your assembly. Ships out of the box:
+3. **Backend host** (`sample/WopiHost`) — composes **`WopiHost.Core`** with one storage provider and one lock provider. Each provider ships a typed `services.Add{Provider}{StorageOrLock}Provider(...)` extension; the host references the packages it wants and calls those extensions directly. Core handles all the WOPI REST endpoints, JWT validation, proof-key validation, the bootstrapper, and dispatch to your providers.
+4. **Pluggable providers** — implement `IWopiStorageProvider` (+ optionally `IWopiWritableStorageProvider`) and/or `IWopiLockProvider`, expose a typed `services.AddMyProvider(...)` extension, and reference the package. Ships out of the box:
    - **Storage**: `FileSystemProvider` (local disk), `AzureStorageProvider` (Blob Storage)
-   - **Locks**: `MemoryLockProvider` (single-instance / dev), `AzureLockProvider` (blob-lease, multi-instance safe)
+   - **Locks**: `MemoryLockProvider` (single-instance / dev), `AzureLockProvider` (Azure blob leases, strongest cross-instance exclusion), `RedisLockProvider` (best-effort single-Redis, Lua-scripted CAS — fits hosts that already run Redis)
    - **Optional**: `WopiHost.Cobalt` — MS-FSSHTTP support for older clients (requires the licensed `Microsoft.CobaltCore` NuGet, see [Cobalt](Cobalt)).
 5. **Your own app** — drop in your own frontend + backend host using the same NuGet packages. The contract surface lives in **`WopiHost.Abstractions`**.
 

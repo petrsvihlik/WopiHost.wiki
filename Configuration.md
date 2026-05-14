@@ -10,22 +10,36 @@ The backend host configuration lives under the `Wopi:` section. The full referen
 |---|---|
 | `Wopi:ClientUrl` | Base URI of the WOPI client (Office Online Server / M365 for the Web / Collabora). Used to fetch discovery XML. |
 | `Wopi:HostUrl` | The public URL the WOPI client uses to call back into your host. Must be reachable from the WOPI client. |
-| `Wopi:StorageProviderAssemblyName` | Assembly name of the storage provider — e.g. `WopiHost.FileSystemProvider`, `WopiHost.AzureStorageProvider`, or your own. |
-| `Wopi:LockProviderAssemblyName` | Assembly name of the lock provider — e.g. `WopiHost.MemoryLockProvider`, `WopiHost.AzureLockProvider`, or your own. |
+| `Wopi:UseCobalt` | Reflectively register [`WopiHost.Cobalt`](Cobalt) when `true`. Requires a private `Microsoft.CobaltCore` package. |
+| `Wopi:MaxFileSize` | Optional WOPI-level upper bound (in bytes) on `PutFile` / `PutRelativeFile`. When set, oversize requests short-circuit with `413 Payload Too Large` before any body is read. Defaults to `null` (no WOPI-level limit; the underlying server's request-size limits still apply). |
+| `Wopi:UserInfoCacheLifetime` | TTL on the per-user `UserInfo` cache fed by `PutUserInfo` and read back by `CheckFileInfo`. Defaults to `24:00:00`. Bounded TTL replaces the older indefinite pinning. |
+| `Wopi:EmptyLockHeaderValue` | Value written to `X-WOPI-Lock` when the spec requires the header present but no lock is held. Defaults to the empty string (spec-correct). Set to `" "` only when hosting under IIS in-process, which strips empty headers. |
 | `Wopi:Discovery:NetZone` | Which `<net-zone>` block to read from the discovery XML. Defaults to `ExternalHttps`. Forced to `ExternalHttp` for Collabora (see [Collabora Online](Collabora-Online)). |
 | `Wopi:Security:SigningKey` | Base64 signing key for the JWT access tokens the host mints. Pin this in production so tokens survive restarts. |
 | `Wopi:Security:DisableProofValidation` | Dev-only switch that swaps `IWopiProofValidator` for a no-op. Throws on startup outside the `Development` environment. Used by Collabora since CODE doesn't sign callbacks. |
 
-Storage providers add their own sub-section — for example `Wopi:StorageProvider:RootPath` for `WopiHost.FileSystemProvider`. See each provider's README for details.
+> **No more `StorageProviderAssemblyName` / `LockProviderAssemblyName`.** Providers are no longer loaded by reflection from a string in `WopiHostOptions`. Reference the provider package you want and call its typed `services.Add{Provider}{StorageOrLock}Provider(...)` extension at composition time — see [Extending WopiHost](Extending-WopiHost#minimal-host). Each provider binds its own options under `Wopi:StorageProvider` / `Wopi:LockProvider` (see the per-provider READMEs).
+
+### Sample-local discriminators (`sample/WopiHost` only)
+
+The runnable sample retains a tiny enum-shaped discriminator so the AppHost flag flow can flip providers at runtime without recompiling. These keys live in the sample's `appsettings.json` (not in `WopiHost.Core`'s public options surface):
+
+| Key | Values | Default |
+|---|---|---|
+| `Sample:StorageProvider` | `FileSystem`, `Azure` | `FileSystem` |
+| `Sample:LockProvider` | `Memory`, `Azure`, `Redis` | `Memory` |
+
+Real hosts won't need a discriminator — they reference one provider package and call its typed extension directly.
 
 ## Aspire AppHost (`infra/WopiHost.AppHost`)
 
-The AppHost reads a few `AppHost:*` flags from `infra/WopiHost.AppHost/appsettings.Development.json` (or environment variables / user secrets). Most are off by default:
+The AppHost reads a few `AppHost:*` flags from `infra/WopiHost.AppHost/appsettings.Development.json` (or environment variables / user secrets):
 
 | Flag | Default | Adds | Notes |
 |---|---|---|---|
 | `AppHost:UseCollabora` | **`true`** | Collabora Online Development Edition (CODE) container as a real WOPI client | On by default for end-to-end editing. Requires Docker Desktop; first run pulls ~1 GB. Turn off if you don't want the dependency. See [Collabora Online](Collabora-Online). |
-| `AppHost:UseAzureStorage` | `false` | Azurite emulator + `BlobStorage` connection string forwarded to the WOPI host | Pair with `Wopi:StorageProviderAssemblyName=WopiHost.AzureStorageProvider` in `sample/WopiHost`. |
+| `AppHost:UseRedisLocks` | **`true`** | Aspire Redis container; backend swaps `Sample:LockProvider` to `Redis` and receives the connection string via `Wopi:LockProvider:ConnectionString` | Aspire already manages Docker resources, so the realistic distributed-lock backend is the right default for the orchestrated dev loop. Set to `false` to fall back to `Memory` (single-process) — useful on contributor machines without Docker. |
+| `AppHost:UseAzureStorage` | `false` | Azurite emulator + `BlobStorage` connection string forwarded to the WOPI host | Pair with `Sample:StorageProvider=Azure` in `sample/WopiHost` (or override via env: `Sample__StorageProvider=Azure`). |
 | `AppHost:IncludeOidcSample` | `false` | `WopiHost.Web.Oidc` frontend | Requires IdP configuration — see [`sample/WopiHost.Web.Oidc/README.md`](https://github.com/petrsvihlik/WopiHost/blob/master/sample/WopiHost.Web.Oidc/README.md). |
 
 Aspire allocates ports dynamically for `wopihost-web`, `wopihost-validator`, and (when enabled) `wopihost-web-oidc`, so their URLs change between runs — read them from the dashboard. `wopihost` is pinned to `:5000` and `collabora` to `:9980` because container/host wiring assumes those ports.

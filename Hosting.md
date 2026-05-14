@@ -76,14 +76,23 @@ For production deployments on Windows Server with IIS:
    {
      "Wopi": {
        "ClientUrl": "https://your-office-online-server.com",
-       "StorageProviderAssemblyName": "WopiHost.FileSystemProvider",
        "StorageProvider": {
          "RootPath": "C:\\WopiHost\\Documents"
-       },
-       "LockProviderAssemblyName": "WopiHost.MemoryLockProvider"
+       }
      }
    }
    ```
+
+   Provider selection lives in `Program.cs`, not in `appsettings.json`. Reference the provider package(s) you want and call their typed extensions at composition time — e.g.:
+
+   ```csharp
+   builder.Services.AddFileSystemStorageProvider(builder.Configuration);
+   builder.Services.AddMemoryLockProvider();
+   ```
+
+   See [Extending WopiHost](Extending-WopiHost#minimal-host) for the full list of bundled extensions.
+
+   > **IIS in-process gotcha.** When hosting under IIS in-process, set `Wopi:EmptyLockHeaderValue` to `" "` (single space). IIS in-process strips empty header values before they hit the wire, which breaks WOPI clients that expect `X-WOPI-Lock` present on `GetLock` of an unlocked file. Out-of-process and reverse-proxy hosting preserve empty headers — keep the spec-correct empty-string default in those cases.
 
 ## HTTPS configuration
 
