@@ -165,8 +165,9 @@ docker run -p 5000:80 wopihost
 
 ## Older runtimes
 
-The libraries currently target `net8.0`, `net9.0`, and `net10.0`; sample apps target `net10.0`. For older runtimes, use a [release tag](https://github.com/petrsvihlik/WopiHost/releases):
+WopiHost is single-targeted on `net10.0` — libraries, sample apps, infra, and tests. The v8 line was the last to support `net8.0` / `net9.0`; v9 onward is net10 only. For older runtimes, use a [release tag](https://github.com/petrsvihlik/WopiHost/releases):
 
+- [.NET 8 / .NET 9](https://github.com/petrsvihlik/WopiHost/releases/tag/8.0.0)
 - [.NET 5](https://github.com/petrsvihlik/WopiHost/releases/tag/3.0.0)
 - [.NET Core 3.1 + .NET Standard 2.1](https://github.com/petrsvihlik/WopiHost/releases/tag/2.0.0)
 - [.NET Core 2.1 + .NET Framework 4.6](https://github.com/petrsvihlik/WopiHost/releases/tag/1.0.0)
