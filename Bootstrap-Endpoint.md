@@ -51,7 +51,7 @@ Most IdPs ship these by default.
 
 ## Operations
 
-Once wired, the controller handles the three operations the spec defines:
+Once wired, the `/wopibootstrapper` endpoints handle the three operations the spec defines:
 
 | Method + header | Behavior |
 |---|---|

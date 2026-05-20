@@ -16,7 +16,7 @@ WopiHost is designed with extensibility in mind. Each NuGet package provides spe
 - **`IWopiLockProvider`** in `WopiHost.Abstractions` — implement your own (etcd, database, …).
 
 ### Core
-- **[WopiHost.Core](https://github.com/petrsvihlik/WopiHost/blob/master/src/WopiHost.Core/README.md)** — controllers, middleware, and security handlers.
+- **[WopiHost.Core](https://github.com/petrsvihlik/WopiHost/blob/master/src/WopiHost.Core/README.md)** — Minimal-API endpoints, endpoint filters, and security handlers.
 - **[WopiHost.Discovery](https://github.com/petrsvihlik/WopiHost/blob/master/src/WopiHost.Discovery/README.md)** — WOPI client capability discovery.
 - **[WopiHost.Url](https://github.com/petrsvihlik/WopiHost/blob/master/src/WopiHost.Url/README.md)** — URL generation and template resolution.
 
@@ -44,9 +44,11 @@ builder.Services.ConfigureWopiSecurity(o =>
 var app = builder.Build();
 app.UseAuthentication();
 app.UseAuthorization();
-app.MapControllers();
+app.MapWopiEndpoints();
 app.Run();
 ```
+
+> **Migrating from earlier versions (≤ 8.x).** `WopiHost.Core` used MVC controllers and `services.AddControllers().AddApplicationPart(...)`, so consumers wired the surface up with `app.MapControllers()`. The 9.x line moves to Minimal APIs — drop `app.MapControllers()` and call `app.MapWopiEndpoints()` instead. `services.AddWopi()` no longer pulls in `AddControllers`; if your host still needs MVC for its own controllers, register it explicitly.
 
 The bundled extensions:
 

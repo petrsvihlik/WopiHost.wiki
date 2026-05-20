@@ -18,7 +18,7 @@ graph TB
 
     subgraph Backend ["WOPI host backend (sample/WopiHost)"]
         Host["<b>WopiHost</b> host app<br/><sub>composes Core + picks providers from config</sub>"]
-        Core["<b>WopiHost.Core</b><br/><sub>controllers · JWT auth · WOPI proof · bootstrapper</sub>"]
+        Core["<b>WopiHost.Core</b><br/><sub>Minimal-API endpoints · JWT auth · WOPI proof · bootstrapper</sub>"]
     end
 
     subgraph Providers ["Pluggable providers"]
