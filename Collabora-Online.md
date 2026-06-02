@@ -24,7 +24,7 @@ Browse to the `wopihost-web` URL shown in the Aspire dashboard, pick a file from
 
 The AppHost overrides `Wopi:ClientUrl`, `Wopi:HostUrl`, `Wopi:Discovery:NetZone`, and `Wopi:Security:DisableProofValidation` env vars on the affected projects when `UseCollabora=true`, so no manual `appsettings.json` edits are needed.
 
-> **NetZone gotcha** — `NetZone` is forced to `ExternalHttp` because Collabora's `/hosting/discovery` XML emits only a single `<net-zone name="external-http">`. Leaving the default `ExternalHttps` filters every action and icon out, and files render with the generic icon and disabled buttons.
+> **NetZone gotcha** — `NetZone` is forced to `ExternalHttp` because Collabora's `/hosting/discovery` XML emits only a single `<net-zone name="external-http">`. Leaving the sample's configured `ExternalHttps` filters every action and icon out, and files render with the generic icon and disabled buttons.
 
 > **Proof-key gotcha** — `DisableProofValidation` is flipped on because CODE doesn't sign callbacks with proof keys. The flag throws on startup outside the `Development` environment, so a stray production config cannot silently disable signature checking.
 

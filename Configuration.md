@@ -8,13 +8,13 @@ The backend host configuration lives under the `Wopi:` section. The full referen
 
 | Key | Purpose |
 |---|---|
-| `Wopi:ClientUrl` | Base URI of the WOPI client (Office Online Server / M365 for the Web / Collabora). Used to fetch discovery XML. |
-| `Wopi:HostUrl` | The public URL the WOPI client uses to call back into your host. Must be reachable from the WOPI client. |
+| `Wopi:ClientUrl` | Base URI of the WOPI client (Office Online Server / M365 for the Web / Collabora). Used to fetch discovery XML. Binds to `WopiHostOptions.ClientUrl`. |
+| `Wopi:HostUrl` | The public URL the WOPI client uses to call back into your host. Must be reachable from the WOPI client. Read by the **frontend** samples (to build the `WopiSrc` URL baked into the action link) — not by `WopiHost.Core`, which derives the callback origin per-request. |
 | `Wopi:UseCobalt` | Reflectively register [`WopiHost.Cobalt`](Cobalt) when `true`. Requires a private `Microsoft.CobaltCore` package. |
 | `Wopi:MaxFileSize` | Optional WOPI-level upper bound (in bytes) on `PutFile` / `PutRelativeFile`. When set, oversize requests short-circuit with `413 Payload Too Large` before any body is read. Defaults to `null` (no WOPI-level limit; the underlying server's request-size limits still apply). |
 | `Wopi:UserInfoCacheLifetime` | TTL on the per-user `UserInfo` cache fed by `PutUserInfo` and read back by `CheckFileInfo`. Defaults to `24:00:00`. Bounded TTL replaces the older indefinite pinning. |
 | `Wopi:EmptyLockHeaderValue` | Value written to `X-WOPI-Lock` when the spec requires the header present but no lock is held. Defaults to the empty string (spec-correct). Set to `" "` only when hosting under IIS in-process, which strips empty headers. |
-| `Wopi:Discovery:NetZone` | Which `<net-zone>` block to read from the discovery XML. Defaults to `ExternalHttps`. Forced to `ExternalHttp` for Collabora (see [Collabora Online](Collabora-Online)). |
+| `Wopi:Discovery:NetZone` | Which `<net-zone>` block to read from the discovery XML. The `DiscoveryOptions.NetZone` option defaults to `InternalHttp`; the sample apps set `ExternalHttps` in their `appsettings.json`. Forced to `ExternalHttp` for Collabora (see [Collabora Online](Collabora-Online)). |
 | `Wopi:Security:SigningKey` | Base64 signing key for the JWT access tokens the host mints. Pin this in production so tokens survive restarts. |
 | `Wopi:Security:DisableProofValidation` | Dev-only switch that swaps `IWopiProofValidator` for a no-op. Throws on startup outside the `Development` environment. Used by Collabora since CODE doesn't sign callbacks. |
 
