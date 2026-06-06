@@ -15,7 +15,7 @@ The README covers what WopiHost is and how to run the samples in two minutes. Ev
 ## Extending the host
 
 - **[Extending WopiHost](Extending-WopiHost)** — custom storage and lock providers, permissions, the minimal-host snippet.
-- **[CheckFileInfo customization](CheckFileInfo-Customization)** — overriding the response payload via `WopiHostOptions` events.
+- **[CheckFileInfo customization](CheckFileInfo-Customization)** — overriding the response payload via `IWopiHostExtensions` hooks.
 - **[Bootstrap endpoint](Bootstrap-Endpoint)** — wiring `/wopibootstrapper` for Office mobile.
 
 ## Cobalt (MS-FSSHTTP)

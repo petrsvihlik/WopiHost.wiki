@@ -42,7 +42,7 @@ The AppHost reads a few `AppHost:*` flags from `infra/WopiHost.AppHost/appsettin
 | `AppHost:UseAzureStorage` | `false` | Azurite emulator + `BlobStorage` connection string forwarded to the WOPI host | Pair with `Sample:StorageProvider=Azure` in `sample/WopiHost` (or override via env: `Sample__StorageProvider=Azure`). |
 | `AppHost:IncludeOidcSample` | `false` | `WopiHost.Web.Oidc` frontend | Requires IdP configuration — see [`sample/WopiHost.Web.Oidc/README.md`](https://github.com/petrsvihlik/WopiHost/blob/master/sample/WopiHost.Web.Oidc/README.md). |
 
-Aspire allocates ports dynamically for `wopihost-web`, `wopihost-validator`, and (when enabled) `wopihost-web-oidc`, so their URLs change between runs — read them from the dashboard. `wopihost` is pinned to `:5000` and `collabora` to `:9980` because container/host wiring assumes those ports.
+Aspire allocates ports dynamically for `wopihost-web`, `wopihost-validator`, and (when enabled) `wopihost-web-oidc`, so their URLs change between runs — read them from the dashboard. `wopihost` is pinned to `:5050` and `collabora` to `:9980` because container/host wiring assumes those ports.
 
 ## Frontend (`sample/WopiHost.Web`, `sample/WopiHost.Web.Oidc`)
 

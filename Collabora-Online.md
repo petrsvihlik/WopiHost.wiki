@@ -19,7 +19,7 @@ Browse to the `wopihost-web` URL shown in the Aspire dashboard, pick a file from
 | Hop | URL | Why |
 |---|---|---|
 | Browser → Collabora | `http://localhost:9980` | Container's published port. |
-| Collabora → WopiHost | `http://host.docker.internal:5000` | `host.docker.internal` is the Docker Desktop alias for the host machine — the WOPI host runs on the host, not in a container. |
+| Collabora → WopiHost | `http://host.docker.internal:5050` | `host.docker.internal` is the Docker Desktop alias for the host machine — the WOPI host runs on the host, not in a container. |
 | WopiHost → Collabora (discovery) | `http://localhost:9980/hosting/discovery` | Server-to-server, fetched at startup. |
 
 The AppHost overrides `Wopi:ClientUrl`, `Wopi:HostUrl`, `Wopi:Discovery:NetZone`, and `Wopi:Security:DisableProofValidation` env vars on the affected projects when `UseCollabora=true`, so no manual `appsettings.json` edits are needed.
@@ -35,7 +35,7 @@ The AppHost overrides `Wopi:ClientUrl`, `Wopi:HostUrl`, `Wopi:Discovery:NetZone`
 ## Caveats
 
 - `extra_params: --o:ssl.enable=false --o:ssl.termination=false` — plain HTTP, dev only.
-- Collabora's `domain` env is a regex; the AppHost passes `host\.docker\.internal:5000`. If you remap the WOPI host port, update both sides or Collabora silently rejects callbacks.
+- Collabora's `domain` env is a regex; the AppHost passes `host\.docker\.internal:5050`. If you remap the WOPI host port, update both sides or Collabora silently rejects callbacks.
 - The `WopiHost.Validator` project does not need Collabora — it's a protocol-conformance tool.
 - Passing through CODE is not a guarantee of M365 conformance.
 
