@@ -12,6 +12,7 @@
 | `OnCheckEcosystemAsync(WopiCheckEcosystemContext, …)` | `CheckEcosystem` response build | Override capability flags reported to the WOPI client. **Spec note:** `SupportsContainers` should mirror whatever you return from `OnCheckFileInfoAsync`. |
 | `OnPutFileAsync(WopiPutFileContext, …)` | After a successful `PutFile` write | Audit, last-touch telemetry. `context.Editors` carries the user ids parsed from `X-WOPI-Editors`. |
 | `OnPutRelativeFileAsync(WopiPutRelativeFileContext, …)` | After a successful `PutRelativeFile` write | Conversion-context flagging (`context.IsFileConversion` from `X-WOPI-FileConversion`), declared-size telemetry (`context.DeclaredSize` from `X-WOPI-Size`). |
+| `OnAddActivitiesAsync(WopiAddActivitiesContext, …)` | When a WOPI client POSTs activities (comments / mentions) via `AddActivities` | Send notifications, surface an activity feed, prompt to share with a mentioned user. The core decides each activity's protocol response status; this hook is the side-effect seam. |
 
 ## Pattern
 
