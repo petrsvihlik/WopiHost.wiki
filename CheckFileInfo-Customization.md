@@ -6,7 +6,7 @@
 
 | Hook | Fires | Use |
 |---|---|---|
-| `OnCheckFileInfoAsync(WopiCheckFileInfoContext, …)` | Every `CheckFileInfo` response build | Append custom properties, rewrite `FileUrl` to a CDN, override capability flags. |
+| `OnCheckFileInfoAsync(WopiCheckFileInfoContext, …)` | Every `CheckFileInfo` response build | Append custom properties, set `FileUrl` (see [Setting `FileUrl`](#setting-fileurl)), override capability flags. |
 | `OnCheckContainerInfoAsync(WopiCheckContainerInfoContext, …)` | Every `CheckContainerInfo` response build | Same shape as above, for containers. |
 | `OnCheckFolderInfoAsync(WopiCheckFolderInfoContext, …)` | OneNote-for-the-web `CheckFolderInfo` build | Same shape, for folders. |
 | `OnCheckEcosystemAsync(WopiCheckEcosystemContext, …)` | `CheckEcosystem` response build | Override capability flags reported to the WOPI client. **Spec note:** `SupportsContainers` should mirror whatever you return from `OnCheckFileInfoAsync`. |
@@ -57,6 +57,37 @@ services.AddWopi(o => { o.ClientUrl = new Uri("https://oos.example.com"); });
 ```
 
 **Throwing inside any hook turns the response into a 500.** For best-effort bookkeeping (audit log, last-edit telemetry), swallow exceptions inside the override yourself.
+
+## Setting `FileUrl`
+
+`FileUrl` is an **optional** `CheckFileInfo` property: a URL the WOPI client may fetch to get the file's bytes instead of issuing a standard `GetFile` request. WopiHost leaves it unset by default, and clients fall back to the proof-signed `GetFile` endpoint — so you only need this when you have a genuinely separate download channel (a CDN, a pre-signed blob URL, a host-mapped route).
+
+The constraint that makes this subtle: **per the [WOPI proof-keys spec](https://learn.microsoft.com/microsoft-365/cloud-storage-partner-program/online/scenarios/proofkeys), clients fetch `FileUrl` _without_ proof headers.** The URL you advertise is "used exactly as provided by the host," so it must point at a location that does **not** require proof validation. Pointing `FileUrl` back at WopiHost's own `/wopi/files/{id}/contents` endpoint does not work — that route is proof-gated, the unsigned fetch is rejected with HTTP 500, and proof-respecting clients (e.g. ONLYOFFICE, which prefers `FileUrl` over `GetFile`) show "Download failed". This was the root cause of [#545](https://github.com/petrsvihlik/WopiHost/issues/545).
+
+So serve `FileUrl` from a route **outside** the `/wopi` surface. In an ASP.NET Core host, `LinkGenerator` builds the URL from such a named route:
+
+```csharp
+// Composition root: an unsigned, token-checked download route OUTSIDE /wopi.
+// app.MapGet("/download/{id}", DownloadHandler).WithName("FileDownload");
+public sealed class FileUrlExtensions(IHttpContextAccessor httpContextAccessor) : WopiHostExtensions
+{
+    public override Task<WopiCheckFileInfo> OnCheckFileInfoAsync(
+        WopiCheckFileInfoContext context, CancellationToken cancellationToken = default)
+    {
+        var httpContext = httpContextAccessor.HttpContext!;
+        var links = httpContext.RequestServices.GetRequiredService<LinkGenerator>();
+        var url = links.GetUriByName(httpContext, "FileDownload", new
+        {
+            id = context.File.Identifier,
+            access_token = httpContext.Request.GetAccessToken(),
+        });
+        context.CheckFileInfo.FileUrl = url is null ? null : new Uri(url);
+        return Task.FromResult(context.CheckFileInfo);
+    }
+}
+```
+
+This snippet is mirrored by a compiled, asserted test ([`DefaultCheckInfoBuilderTests.FileUrlExtensions`](https://github.com/petrsvihlik/WopiHost/blob/master/test/WopiHost.Core.Tests/Infrastructure/DefaultCheckInfoBuilderTests.cs)), so it can't silently drift out of sync with the API — check there if it ever stops compiling against a newer release.
 
 ## Deeper customization: replacing the builder
 
