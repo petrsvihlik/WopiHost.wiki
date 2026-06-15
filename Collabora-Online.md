@@ -35,7 +35,7 @@ The AppHost overrides `Wopi:ClientUrl`, `Wopi:HostUrl`, `Wopi:Discovery:NetZone`
 ## Caveats
 
 - `extra_params: --o:ssl.enable=false --o:ssl.termination=false` — plain HTTP, dev only.
-- Collabora's `domain` env is a regex; the AppHost passes `host\.docker\.internal:5050`. If you remap the WOPI host port, update both sides or Collabora silently rejects callbacks.
+- Collabora's `domain` env is a regex; the AppHost passes `host\.docker\.internal.*`. If you remap the WOPI host port, update both sides or Collabora silently rejects callbacks.
 - The `WopiHost.Validator` project does not need Collabora — it's a protocol-conformance tool.
 - Passing through CODE is not a guarantee of M365 conformance.
 
