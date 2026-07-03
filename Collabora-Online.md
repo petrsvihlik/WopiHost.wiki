@@ -6,9 +6,9 @@ Office Online Server / M365 for the Web cannot legally be redistributed in a Doc
 
 ## On by default
 
-`infra/WopiHost.AppHost/appsettings.Development.json` ships with `"AppHost": { "UseCollabora": true }`, so `dotnet run --project infra/WopiHost.AppHost` brings up a `collabora` container alongside the other resources. The first run pulls the `collabora/code` image (~1 GB) and takes a minute or two.
+`AppHost:UseCollabora` defaults to `true` in code — `infra/WopiHost.AppHost/Program.cs` reads it with `GetValue("AppHost:UseCollabora", defaultValue: true)` — so `dotnet run --project infra/WopiHost.AppHost` brings up a `collabora` container alongside the other resources. The first run pulls the `collabora/code` image (~1 GB) and takes a minute or two. (The default deliberately lives in code rather than a committed `appsettings.Development.json` entry, so a contributor's local override is never defeated by a higher-precedence committed flag.)
 
-To turn it off — e.g. you don't have Docker Desktop, or you want a slimmer dev loop — set `"AppHost": { "UseCollabora": false }` in the same file.
+To turn it off — e.g. you don't have Docker Desktop, or you want a slimmer dev loop — set `"AppHost": { "UseCollabora": false }` in `infra/WopiHost.AppHost/appsettings.Development.json`, an environment variable, or the command line; all of them override the code default.
 
 ## Open a document
 
