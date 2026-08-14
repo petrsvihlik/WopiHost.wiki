@@ -96,7 +96,7 @@ graph TB
 3. **Backend host** (`sample/WopiHost`) — composes **`WopiHost.Core`** with one storage provider and one lock provider. Each provider ships a typed `services.Add{Provider}{StorageOrLock}Provider(...)` extension; the host references the packages it wants and calls those extensions directly. Core handles all the WOPI REST endpoints, JWT validation, proof-key validation, the bootstrapper, and dispatch to your providers.
 4. **Pluggable providers** — implement `IWopiStorageProvider` (+ optionally `IWopiWritableStorageProvider`) and/or `IWopiLockProvider`, expose a typed `services.AddMyProvider(...)` extension, and reference the package. Ships out of the box:
    - **Storage**: `WopiFileSystemProvider` (local disk), `WopiAzureStorageProvider` (Blob Storage)
-   - **Locks**: `MemoryLockProvider` (single-instance / dev), `WopiAzureLockProvider` (Azure blob leases, strongest cross-instance exclusion), `WopiRedisLockProvider` (best-effort single-Redis, Lua-scripted CAS — fits hosts that already run Redis)
+   - **Locks**: `MemoryLockProvider` (single-instance / dev), `WopiAzureLockProvider` (Azure blob leases, strongest cross-instance exclusion), `WopiRedisLockProvider` (best-effort single-Redis, conditional CAS via `SET IFEQ`/`DELIFEQ`, requires Redis 8.4+ — fits hosts that already run Redis)
    - **Optional**: `WopiHost.Cobalt` — MS-FSSHTTP support for older clients (requires the licensed `Microsoft.CobaltCore` NuGet, see [Cobalt](Cobalt)).
 5. **Your own app** — drop in your own frontend + backend host using the same NuGet packages. The contract surface lives in **`WopiHost.Abstractions`**.
 
