@@ -12,7 +12,7 @@ WopiHost is designed with extensibility in mind. Each NuGet package provides spe
 ### Locking
 - **[WopiHost.MemoryLockProvider](https://github.com/petrsvihlik/WopiHost/blob/master/src/WopiHost.MemoryLockProvider/README.md)** — in-memory lock store for single-instance deployments.
 - **[WopiHost.AzureLockProvider](https://github.com/petrsvihlik/WopiHost/blob/master/src/WopiHost.AzureLockProvider/README.md)** — distributed lock store using Azure Blob leases (strongest cross-instance exclusion).
-- **[WopiHost.RedisLockProvider](https://github.com/petrsvihlik/WopiHost/blob/master/src/WopiHost.RedisLockProvider/README.md)** — best-effort single-Redis lock store with Lua-scripted compare-and-swap. Fits hosts that already run Redis for session/cache state.
+- **[WopiHost.RedisLockProvider](https://github.com/petrsvihlik/WopiHost/blob/master/src/WopiHost.RedisLockProvider/README.md)** — best-effort single-Redis lock store with compare-and-swap via server-side conditional commands (`SET IFEQ`/`DELIFEQ`, requires Redis 8.4+). Fits hosts that already run Redis for session/cache state.
 - **`IWopiLockProvider`** in `WopiHost.Abstractions` — implement your own (etcd, database, …).
 
 ### Core
