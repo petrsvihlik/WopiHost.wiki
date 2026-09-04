@@ -13,7 +13,7 @@ graph TB
     end
 
     subgraph WopiClient ["WOPI client — 3rd-party"]
-        WC["<b>Office Online Server</b><br/><b>Microsoft 365 for the Web</b><br/><b>Collabora Online</b> <sub>(dev only)</sub>"]
+        WC["<b>Office Online Server</b><br/><b>Microsoft 365 for the Web</b><br/><b>Collabora Online</b> <sub>(dev only)</sub><br/><b>ONLYOFFICE Docs</b> <sub>(dev only)</sub>"]
     end
 
     subgraph Backend ["WOPI host backend (sample/WopiHost)"]
@@ -65,6 +65,7 @@ graph TB
     AzS --> Abs
     Mem --> Abs
     AzL --> Abs
+    Red --> Abs
     Cob --> Abs
 
     classDef user fill:#fff8e1,stroke:#8a6d00,color:#000
@@ -92,7 +93,7 @@ graph TB
 ## How it works
 
 1. **Frontend** (`sample/WopiHost.Web`, `sample/WopiHost.Web.Oidc`) — your web app. It authenticates the user, mints a host-issued WOPI access token (with per-resource permissions baked in via `IWopiPermissionProvider`), uses **`WopiHost.Url`** + **`WopiHost.Discovery`** to build the WOPI client's action URL, and embeds it in an iframe.
-2. **WOPI client** (Office Online Server, Microsoft 365 for the Web, or Collabora Online) — the third-party renderer that displays / edits the document. It loads the iframe URL, then calls back to your host with `/wopi/*` requests signed by the WOPI proof key.
+2. **WOPI client** (Office Online Server, Microsoft 365 for the Web, or — for local development — Collabora Online and ONLYOFFICE Docs) — the third-party renderer that displays / edits the document. It loads the iframe URL, then calls back to your host with `/wopi/*` requests signed by the WOPI proof key.
 3. **Backend host** (`sample/WopiHost`) — composes **`WopiHost.Core`** with one storage provider and one lock provider. Each provider ships a typed `services.Add{Provider}{StorageOrLock}Provider(...)` extension; the host references the packages it wants and calls those extensions directly. Core handles all the WOPI REST endpoints, JWT validation, proof-key validation, the bootstrapper, and dispatch to your providers.
 4. **Pluggable providers** — implement `IWopiStorageProvider` (+ optionally `IWopiWritableStorageProvider`) and/or `IWopiLockProvider`, expose a typed `services.AddMyProvider(...)` extension, and reference the package. Ships out of the box:
    - **Storage**: `WopiFileSystemProvider` (local disk), `WopiAzureStorageProvider` (Blob Storage)

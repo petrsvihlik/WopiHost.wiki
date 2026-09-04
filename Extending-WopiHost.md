@@ -101,7 +101,7 @@ public class MyLockProvider : IWopiLockProvider
 }
 ```
 
-Expose `services.AddMyLockProvider(...)` the same way and ship a conformance test that derives from `LockProviderConformanceTests` in [`WopiHost.Abstractions.Testing`](https://github.com/petrsvihlik/WopiHost/blob/master/src/WopiHost.Abstractions.Testing/README.md) — the shared suite that `MemoryLockProvider`, `WopiAzureLockProvider`, and `WopiRedisLockProvider` all run through, so your provider is bound to the same contract.
+Expose `services.AddMyLockProvider(...)` the same way and ship a conformance test that derives from `LockProviderConformanceTests` in [`WopiHost.Abstractions.Testing`](https://github.com/petrsvihlik/WopiHost/tree/master/test/WopiHost.Abstractions.Testing) — the shared suite that `MemoryLockProvider`, `WopiAzureLockProvider`, and `WopiRedisLockProvider` all run through, so your provider is bound to the same contract.
 
 The trade-off table between the bundled lock providers is documented in [`WopiHost.Abstractions`](https://github.com/petrsvihlik/WopiHost/blob/master/src/WopiHost.Abstractions/README.md#lock-comparison).
 
