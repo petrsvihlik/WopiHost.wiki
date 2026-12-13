@@ -9,7 +9,7 @@
 | Source build | `16.0.19725.20210` ([KB5002853](https://www.catalog.update.microsoft.com/Search.aspx?q=KB5002853), SharePoint Server Subscription Edition) |
 | Source `Microsoft.CobaltCore.dll` | `2,980,640` bytes, SHA256 `6B4ECD0879FA29D4ACEB05345E7A45F45B3E49DB40A45D83DA617CDA8848E212` |
 | Source `Microsoft.Cobalt.Base.dll` | `867,096` bytes |
-| Target frameworks | `netstandard2.0;net8.0` |
+| Target frameworks | `netstandard2.0;net11.0` |
 | Output package | `Microsoft.CobaltCore.16.0.19725.20210.nupkg` (both DLLs bundled) |
 
 ## Layout
@@ -24,6 +24,16 @@ src/
 ```
 
 Two projects matching Microsoft's own assembly split. The single output NuGet contains both DLLs under `lib/<tfm>/`.
+
+## Versioning
+
+The package version is the SharePoint file version of the source build (`16.0.19725.20210`), the same value as `FileVersion`. `AssemblyVersion` stays `16.0.0.0`, as in Microsoft's original binaries. A repackage of the same source build (a retarget to a new .NET, a porting fix) keeps the version, so the version already on the feed has to be deleted before the new package is pushed (see [Pushing to a private NuGet feed](#pushing-to-a-private-nuget-feed)).
+
+Because the version is reused, machines that restored the old package keep using their cached copy. Clear it after a republish:
+
+```bash
+rm -rf ~/.nuget/packages/microsoft.cobaltcore/16.0.19725.20210
+```
 
 ## How this build is produced
 
@@ -57,7 +67,7 @@ Microsoft's binaries target `.NETFramework v4.8` and reference `System.Web` and 
   - `System.Security.Principal.IdentityNotMappedException`
   - `System.UriTemplateMatchException`
 - `EnumerableExtensions.SequenceEqual<T>(this IEnumerable<T>, params T[])` — removed entirely. Conflicts with `MemoryExtensions.SequenceEqual<T>(ReadOnlySpan<T>, ReadOnlySpan<T>)` for array call sites (arrays implicitly convert to both types).
-- `DictionaryExtensions.AsReadOnly<TKey, TValue>(this IDictionary<TKey, TValue>)` — gated `#if !NET8_0_OR_GREATER`. .NET 8 added `CollectionExtensions.AsReadOnly` with the same signature.
+- `DictionaryExtensions.AsReadOnly<TKey, TValue>(this IDictionary<TKey, TValue>)` — gated `#if !NET8_0_OR_GREATER`, so only the `netstandard2.0` build compiles it. .NET 8 added `CollectionExtensions.AsReadOnly` with the same signature.
 - `DebugAssertUtils.TurnAssertsToExceptions` — `Debug.Listeners` → `Trace.Listeners` (the former was removed in `netstandard2.0`).
 - `[InternalsVisibleTo("Microsoft.CobaltCore, PublicKey=…")]` — stripped the `PublicKey=` because this rebuild is unsigned. The IVT is now simple-name-only and matches our unsigned `Microsoft.CobaltCore`.
 
@@ -81,10 +91,13 @@ ILSpy's decompilation of optimized release IL produced output that needed manual
 3. Decompile with `ilspycmd -p`.
 4. `cp -r decompiled/core/* src/Microsoft.CobaltCore/` and same for `base`, keeping the existing `.csproj`, `Properties/AssemblyInfo.cs`, and ported-out files.
 5. Re-apply the patches above (most will already be correct in the new decompilation; check the build).
-6. Bump `<FileVersion>` and `<PackageVersion>` in the csproj.
+6. Set `<FileVersion>`, `<Version>` and `<PackageVersion>` in **both** csproj files to the new SharePoint file version (`16.0.<build>`). Leave `<AssemblyVersion>` at `16.0.0.0`.
 7. `dotnet pack`, push to your private feed.
+8. Bump the `Microsoft.CobaltCore` `VersionOverride` in WopiHost's `src/WopiHost.Cobalt/WopiHost.Cobalt.csproj` to the new version.
 
 ## Building / packing
+
+Both projects target `netstandard2.0;net11.0`, and the SDK is pinned in `global.json` (any .NET 11 SDK). `System.Collections.Immutable` is referenced only by the `netstandard2.0` build; on `net11.0` it is part of the shared framework.
 
 ```bash
 dotnet build src/Microsoft.CobaltCore.sln -c Release
@@ -99,8 +112,10 @@ dotnet nuget push ./nupkg/Microsoft.CobaltCore.16.0.19725.20210.nupkg \
   --api-key <your-key>
 ```
 
+To republish a version that is already on the feed (for example after a retarget), delete that version first. On GitHub Packages that is the package's settings → **Manage versions**. Pushing with `--skip-duplicate` otherwise silently keeps the old package.
+
 WopiHost's CI consumes this from GitHub Packages via the `COBALT_PACKAGES_TOKEN` secret — see `.github/workflows/integrate.yml` for the auth flow if you're wiring up your own feed.
 
 ## Older approach (legacy, .NET Framework / .NET Standard 2.0 only)
 
-Earlier WopiHost builds (Office 2013-era, `15.0.4557.1000`) used a much simpler decompile-and-pack flow against a single `Microsoft.CobaltCore.dll` (no `Microsoft.Cobalt.Base.dll`). That approach is preserved in the [wiki history](https://github.com/petrsvihlik/WopiHost/wiki/Craft-your-own-Microsoft.CobaltCore-NuGet-package/_history) for reference but is no longer recommended — the SubE binaries above ship more cobalt fixes and target both `netstandard2.0` and `net8.0`.
+Earlier WopiHost builds (Office 2013-era, `15.0.4557.1000`) used a much simpler decompile-and-pack flow against a single `Microsoft.CobaltCore.dll` (no `Microsoft.Cobalt.Base.dll`). That approach is preserved in the [wiki history](https://github.com/petrsvihlik/WopiHost/wiki/Craft-your-own-Microsoft.CobaltCore-NuGet-package/_history) for reference but is no longer recommended — the SubE binaries above ship more cobalt fixes and target both `netstandard2.0` and `net11.0`.

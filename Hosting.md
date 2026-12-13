@@ -134,12 +134,12 @@ To enable HTTPS for production deployments:
 A minimal Dockerfile for the backend:
 
 ```dockerfile
-FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS base
+FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS base
 WORKDIR /app
 EXPOSE 80
 EXPOSE 443
 
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
 WORKDIR /src
 COPY ["sample/WopiHost/WopiHost.csproj", "sample/WopiHost/"]
 RUN dotnet restore "sample/WopiHost/WopiHost.csproj"
@@ -165,8 +165,9 @@ docker run -p 5000:80 wopihost
 
 ## Older runtimes
 
-WopiHost is single-targeted on `net10.0` — libraries, sample apps, infra, and tests. The v8 line was the last to support `net8.0` / `net9.0`; v9 onward is net10 only. For older runtimes, use a [release tag](https://github.com/petrsvihlik/WopiHost/releases):
+WopiHost is single-targeted on `net11.0` — libraries, sample apps, infra, and tests. The v8 line was the last to support `net8.0` / `net9.0`, and v9 the last on `net10.0`; v10 onward is net11 only. For older runtimes, use a [release tag](https://github.com/petrsvihlik/WopiHost/releases):
 
+- [.NET 10](https://github.com/petrsvihlik/WopiHost/releases/tag/9.3.0)
 - [.NET 8 / .NET 9](https://github.com/petrsvihlik/WopiHost/releases/tag/8.0.0)
 - [.NET 5](https://github.com/petrsvihlik/WopiHost/releases/tag/3.0.0)
 - [.NET Core 3.1 + .NET Standard 2.1](https://github.com/petrsvihlik/WopiHost/releases/tag/2.0.0)
