@@ -10,7 +10,9 @@ The backend host configuration lives under the `Wopi:` section. The full referen
 |---|---|
 | `Wopi:ClientUrl` | Base URI of the WOPI client (Office Online Server / M365 for the Web / Collabora). Used to fetch discovery XML. Binds to `WopiHostOptions.ClientUrl`. |
 | `Wopi:HostUrl` | The public URL the WOPI client uses to call back into your host. Must be reachable from the WOPI client. Read by the **frontend** samples (to build the `WopiSrc` URL baked into the action link) — not by `WopiHost.Core`, which derives the callback origin per-request. |
-| `Wopi:UseCobalt` | Registers [`WopiHost.Cobalt`](Cobalt) when `true`. Requires a private `Microsoft.CobaltCore` package. |
+| `Wopi:UseCobalt` | Legacy switch, read by the sample only when `Sample:CoauthoringProvider` is unset: `true` selects `CobaltCore`, `false` selects `None`. `WopiHost.Core` doesn't act on it; the `COBALT` override and `SupportsCobalt` follow whether an `ICobaltProcessor` is registered. |
+| `Wopi:CellBridge:SerializationProfile` | Only with the [cellbridge](Cobalt#cellbridge-the-open-source-alternative) backend. Wire framing for raw MS-FSSHTTPB responses: `SharePoint13_11` (default, verified against desktop Office) or `Current`. SOAP-wrapped responses always use the SharePoint 2013 profile. |
+| `Wopi:CellBridge:WebOrigin` | Only with cellbridge. Public origin (`https://host[:port]`) reported as `WebUrl` in SOAP responses. Empty means the request's own origin; set it behind a proxy that rewrites scheme or host. |
 | `Wopi:MaxFileSize` | Optional WOPI-level upper bound (in bytes) on `PutFile` / `PutRelativeFile`. When set, oversize requests are rejected with `413 Payload Too Large` before the stored file is touched: immediately when `Content-Length` (or `X-WOPI-Size` for `PutRelativeFile`) exceeds the limit, otherwise once a chunked body passes it (such bodies are buffered while read, 64 KB in memory, then a temp file). Defaults to `null` (no WOPI-level limit; the underlying server's request-size limits still apply). |
 | `Wopi:UserInfoCacheLifetime` | TTL on the per-user `UserInfo` cache fed by `PutUserInfo` and read back by `CheckFileInfo`. Defaults to `24:00:00`. Bounded TTL replaces the older indefinite pinning. |
 | `Wopi:EmptyLockHeaderValue` | Value written to `X-WOPI-Lock` when the spec requires the header present but no lock is held. Defaults to the empty string (spec-correct). Set to `" "` only when hosting under IIS in-process, which strips empty headers. |
@@ -28,8 +30,9 @@ The runnable sample retains a tiny enum-shaped discriminator so the AppHost flag
 |---|---|---|
 | `Sample:StorageProvider` | `FileSystem`, `Azure` | `FileSystem` |
 | `Sample:LockProvider` | `Memory`, `Azure`, `Redis` | `Memory` |
+| `Sample:CoauthoringProvider` | `None`, `CobaltCore` (needs the private `Microsoft.CobaltCore` package, see [Cobalt](Cobalt)), `CellBridge` (open source, from NuGet) | unset, which falls back to `Wopi:UseCobalt` |
 
-Real hosts won't need a discriminator — they reference one provider package and call its typed extension directly.
+Real hosts won't need a discriminator — they reference one provider package and call its typed extension directly. For co-authoring that means `services.AddCellBridgeProcessor(configuration)` from `WopiHost.CellBridge`, or registering `WopiHost.Cobalt`'s processor; at most one MS-FSSHTTP backend may be registered.
 
 ## Aspire AppHost (`infra/WopiHost.AppHost`)
 

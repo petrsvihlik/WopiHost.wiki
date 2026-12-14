@@ -20,7 +20,7 @@ The README covers what WopiHost is and how to run the samples in two minutes. Ev
 
 ## Cobalt (MS-FSSHTTP)
 
-- **[Cobalt](Cobalt)** — what it is, why it's optional, why the build complains.
+- **[Cobalt](Cobalt)** — what it is, why it's optional, and the two backends (proprietary CobaltCore or open-source cellbridge).
 - **[Craft your own Microsoft.CobaltCore NuGet package](Craft-your-own-Microsoft.CobaltCore-NuGet-package)** — building the proprietary package from a licensed OOS / SharePoint installation.
 
 ## Reference

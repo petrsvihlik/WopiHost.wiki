@@ -28,7 +28,8 @@ graph TB
         Mem["MemoryLockProvider"]
         AzL["AzureLockProvider"]
         Red["RedisLockProvider"]
-        Cob["Cobalt <sub>(opt-in MS-FSSHTTP)</sub>"]
+        Cob["Cobalt <sub>(opt-in MS-FSSHTTP, CobaltCore)</sub>"]
+        CB["CellBridge <sub>(opt-in MS-FSSHTTP, open source, beta)</sub>"]
         Cust["⋯ your own"]
     end
 
@@ -51,6 +52,7 @@ graph TB
     Host -.-> AzL
     Host -.-> Red
     Host -.-> Cob
+    Host -.-> CB
 
     %% Frontend uses Url + Discovery to build the action URL
     Web --> Url
@@ -67,6 +69,7 @@ graph TB
     AzL --> Abs
     Red --> Abs
     Cob --> Abs
+    CB --> Abs
 
     classDef user fill:#fff8e1,stroke:#8a6d00,color:#000
     classDef sample fill:#e3f2fd,stroke:#0d47a1,color:#000
@@ -81,7 +84,7 @@ graph TB
     class WC client
     class Host host
     class Core server
-    class FS,AzS,Mem,AzL,Red,Cob,Cust provider
+    class FS,AzS,Mem,AzL,Red,Cob,CB,Cust provider
     class Abs,Disc,Url lib
 ```
 
@@ -98,7 +101,9 @@ graph TB
 4. **Pluggable providers** — implement `IWopiStorageProvider` (+ optionally `IWopiWritableStorageProvider`) and/or `IWopiLockProvider`, expose a typed `services.AddMyProvider(...)` extension, and reference the package. Ships out of the box:
    - **Storage**: `WopiFileSystemProvider` (local disk), `WopiAzureStorageProvider` (Blob Storage)
    - **Locks**: `MemoryLockProvider` (single-instance / dev), `WopiAzureLockProvider` (Azure blob leases, strongest cross-instance exclusion), `WopiRedisLockProvider` (best-effort single-Redis, conditional CAS via `SET IFEQ`/`DELIFEQ`, requires Redis 8.4+ — fits hosts that already run Redis)
-   - **Optional**: `WopiHost.Cobalt` — MS-FSSHTTP support for older clients (requires the licensed `Microsoft.CobaltCore` NuGet, see [Cobalt](Cobalt)).
+   - **Optional co-authoring (MS-FSSHTTP)**: two interchangeable implementations of `ICobaltProcessor`, of which a host registers at most one (see [Cobalt](Cobalt)):
+     - `WopiHost.Cobalt`, built on the licensed `Microsoft.CobaltCore` package from a private feed.
+     - `WopiHost.CellBridge`, built on the open-source [cellbridge](https://github.com/PatrickMatthiesen/cellbridge) library and published on NuGet as an experimental prerelease.
 5. **Your own app** — drop in your own frontend + backend host using the same NuGet packages. The contract surface lives in **`WopiHost.Abstractions`**.
 
 ## What this design buys you
